@@ -1,7 +1,7 @@
 use world;
 
 /* Recuperar el pais y la poblacion del pais que tiene mas habitantes, consulta que 
-ya habiamos implementado, pero de una forma nada eficiente utilizando order by y limit */
+ya habiamos implementado, pero de una forma nada eficiente utilizando ORDER BY y LIMIT */
 select Name `Pais`, Population `Población`
 from country
 where Population = (select max(Population) from country);
@@ -9,7 +9,7 @@ where Population = (select max(Population) from country);
 -- Ejercicio # 1 del Jueves 19 de Nov. Recuperar la ciudad que tiene mas habitantes 
 -- y el pais donde se encuentra dicha ciudad, utilizando una subconsulta.
 select ci.Name `Ciudad`, co.Name `Pais`, ci.Population
-from city ci join country co on ci.CountryCode = co.Code
+from city ci join country co on ci.CountryCode = co.Code 
 where ci.Population = (select max(Population) from city);
 
 use tienda;
@@ -71,17 +71,11 @@ select fabricante.nombre, count(*) `Total de Productos`
  );
 
 /* 
-   Subconsulta en la Clausula FROM 
+   /*Subconsulta en la Clausula FROM */
 	
-   Recuperar el listado de todos los productos que tienen un precio
+/* Recuperar el listado de todos los productos que tienen un precio
    mayor o igual al precio promedio, o medio, de todos los productos 
-   de su mismo fabricante
-   
-/* Por sugerencia  */
-/* Uso de la clausula USING */
-/* Por sugerencia y cortesia de Elias, la consulta anterior es mejor implementarla utilizando NATURAL JOIN, en 
-lugar de INNER JOIN, porque el NATURAL JOIN es perfecto cuando hay campos en las dos tablas que tiene el mismo 
-nombre, y nos evita utilizar la clausula ON USING */
+   de su mismo fabricante */
 
 select producto.*
 from producto join (
@@ -91,6 +85,11 @@ from producto join (
     where producto.precio >= precioPromedio
     order by precio desc;
 
+/* Por sugerencia  */
+/* Uso de la clausula USING */
+/* Por sugerencia y cortesia de Elias, la consulta anterior es mejor implementarla utilizando NATURAL JOIN, en 
+lugar de INNER JOIN, porque el NATURAL JOIN es perfecto cuando hay campos en las dos tablas que tiene el mismo 
+nombre, y nos evita utilizar la clausula ON USING */
 /* Uso de Natural JOIN */
 
 select producto.*
@@ -101,9 +100,172 @@ from producto natural join (
     where producto.precio >= precioPromedio
     order by precio desc;
 
-/**/
+/* OPERADORES QUE PODEMOS UTILIZAR EN LAS SUBCONSULTAS
+1. Opradores basicos de comparacion ( >, >=, <, <=, !=, <>, =
+2. Predicados (Predicate(Condicion que se evalua) ANY y ALL)
+3. Predicados IN y NOT IN  
+4. Predicado EXISTS y NOT EXISTS */
 
+/* Los operadores basicos de comparacion se utilizan cuando queremos comparar un expresion con el 
+valor que devuelve una consulta */
+
+/* Subconsulta para el uso de los operadores basicos de comparacion:
+ Recuperar todos los productos que tienen un precio mayor o igual al producto mas caro del
+ fabricante "Asus"*/
+select *
+from producto
+where precio >= (select max(producto.precio)
+    from producto inner join fabricante
+    on producto.id_fabricante = fabricante.id and fabricante.nombre = "Asus"
+);
+
+/* La consulta anterior la podemos rescribir utilizando la clausula USING (FALSO)
+Porque la clausula USING presupone que en ambas tablas exista el mismo campo 
+Por lo cual comentamos la consulta siguiente, que sintaxticamente no tiene error, 
+pero a la hora de ejecutarla falla */
+/* select *
+from producto
+where precio >= (
+select max(producto.precio) from producto join fabricante
+using(id_fabricante)
+where fabricante.nombre = "Asus" */
+
+/* Uso de los operadores ANY y ALL en subconsultas
+Estos operadores se utilizan conjuntamente con los operadores basicos relacionales 
+( >, >=, <, <=, !=, <>, = )
+Y el operador ANY es equivalente al operador SOME, se puede
+utilizar de la misma forma */
+
+/* Vamos a rescribir la misma consulta anterior que recupera todos los productos que
+tienen un precio mayor o igual que todos los productos del fabricante "Asus" */
+select*
+from producto
+where precio >= ALL (
+select precio from producto join fabricante on producto.id_fabricante = fabricante.id
+and fabricante.nombre = "Asus" 
+);
+
+ /* Ejemplo de uso de operador ANY
+ Recuperar el nombre de los fabricantes que tienen productos asociados */
+ select nombre from fabricante
+ where id = any (select id_fabricante from producto);
+ 
+ /* Recuperar los nombres de los fabricantes que no tienen productos asociados  */
+ select nombre
+ from producto
+ where id != all (select id_fabricante from producto); 
+ 
+ /* Uso de los operadores IN y NOT IN 
+ 
+ Tener en cuenta lo siguiente:
+ que el operador IN es equivalente a = ANY, pero NOT IN no es 
+ equivalente a != ANY,  pero SI a != ALL */
+
+use jardineria;
+
+/* Recuperar un listado de todos los clientes que no han realizado ningun pedido, 
+utlizando los operadores IN y NOT IN */
+select*
+from cliente
+where codigo_cliente not in (select codigo_cliente from pedido);
+
+/* La consulta siguiente no lleva subconsulta es solo para puntualizar algunos aspectos 
+a la hora de recuperar registros de mas de una tabla
+
+Por ejemplo:
+Recuperar los clientes con sus pedidos y el nombre del represantante de venta del cliente*/
+SELECT 
+    cl.nombre_cliente, 
+    ped.codigo_pedido,
+    emp.nombre "Representante de Ventas"
+FROM
+    cliente cl
+        NATURAL JOIN
+    pedido ped
+        JOIN
+    empleado emp ON cl.codigo_empleado_rep_ventas = emp.codigo_empleado;
+    
+/* Uso de los operadores EXISTS y NOT EXISTS 
+
+Este tipo de operadores se implementan con subconsultas correlacionadas, es decir,
+subconsultas que hacen referencia a una o varias de la consulta que la contiene o cualquier
+consulta exterior
+
+A modo de ejemplo devolver un listado de los clientes que no han 
+realizado ningun pedido */
+select *
+from cliente
+where not exists (select codigo_cliente from pedido 
+                     where cliente.codigo_cliente  = pedido.codigo_cliente);
+
+/* En la consulta anterior, concretamente en la subconsulta, inicialmente en la select
+especificamente el campo codigo_cliente, pero finalmente lo cambiamos
+por * y el resultado es exactamente el mismo */
+
+/* Mas informacion respecto a las subconsultas CORRELACIONADAS 
+
+A modo de ejemplo:
+Recuperar un lista de todos los productos que tienen un precio mayor o igual a la
+media de todos los productos de su mismo fabricante 
+
+Para la solucion poner en uso la base de datos tiendas */
+
+use tienda; 
+
+select *
+from producto p1
+where p1.precio >= (
+select avg(p2.precio)
+from producto p2
+where p2.id_fabricante = p1.id_fabricante
+);
+
+/* Listado de los productos que tienen un precio mayor o igual 
+a la media de todos los productos de ese mismo fabricante. 
+
+Solucion aportada por Elias */
+
+use tienda;
+SELECT 
+nombre, precio, id_fabricante
+FROM
+producto prod
+WHERE
+EXISTS( SELECT 
+*
+FROM
+producto
+WHERE
+prod.precio >= (SELECT 
+AVG(precio)
+FROM
+producto p
+WHERE
+p.id_fabricante = prod.id_fabricante));
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+ 
+ 
+ 
+ 
+ 
 -- Consultas auxiliares
 table fabricante;
 table producto;
-
