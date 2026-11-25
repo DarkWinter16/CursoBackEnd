@@ -90,3 +90,5 @@ from (select SUM(columna1) sumatoria_por_columna1  from t2 group by columna1) dt
 
 
 
+
+

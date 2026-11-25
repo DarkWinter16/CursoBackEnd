@@ -14,11 +14,11 @@
  *
  *NOTA IMPORTANTE :!!! Hasta el momento las consultas de eleccion no las hemos realizado
  *en el marco de una transaccion, pero el resto de las consultas se sugire hacerlas en el
- *marco de una transaccipon, como es el borrado y las actualizaciones, las sentencias 
+ *marco de una transaccion, como es el borrado y las actualizaciones, las sentencias 
  *de insert into, no.
  *
  *¿Que es una transaccion? Es un conjunto de operaciones , un conjunto de sentencias SQL en este caso
- *que el seistema ve como se fuera una sola operacion, es una apuesta de todo o nada,
+ *que el sistema ve como se fuerza una sola operacion, es una apuesta de todo o nada,
  *es decir que si falla alguna operacion hay que deshacer todas las demas (rollback)
  *y si todas las operaciones han tenido exito, se confirma entonces (commit)
  *
@@ -37,7 +37,7 @@ start transaction;
  */
 
 /* Comprobar si es posible eliminar los telefonos correspondientes a un empleado sin especificar 
- * la (PK) primary key de la tabla telefonos */
+ * la PK (primary key) de la tabla telefonos */
 
 table telefonos;
 
