@@ -88,3 +88,8 @@ select @resultado2;
 
 -- Y comprobamos que la tabla t1 esta vacia
 table t1;
+
+
+
+
+
